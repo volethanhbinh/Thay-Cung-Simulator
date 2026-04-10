@@ -1,0 +1,4 @@
+repository "Thay-Cung-Simulator 2026-04-10_12-54-12/Thay-Cung-Simulator@18968260036659@cloud"
+  path "/"
+    br "/main"
+    co "/main"
