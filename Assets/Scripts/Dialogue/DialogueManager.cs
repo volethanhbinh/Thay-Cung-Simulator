@@ -1,8 +1,9 @@
-using System.Collections; // Bắt buộc thêm để dùng Coroutine
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro; 
 using UnityEngine.InputSystem;
+using UnityEngine.Events; // THÊM THƯ VIỆN NÀY ĐỂ DÙNG SỰ KIỆN
 
 [System.Serializable]
 public class DialogueLine
@@ -22,15 +23,16 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI dialogueText; 
 
     [Header("Settings")]
-    [SerializeField] private float typingSpeed = 0.04f; // Tốc độ xuất hiện từng chữ (giây)
+    [SerializeField] private float typingSpeed = 0.04f; 
 
     private Queue<DialogueLine> linesQueue; 
     private bool isDialogueActive = false;
+    private bool isTyping = false; 
+    private string currentSentence = ""; 
+    private Coroutine typingCoroutine; 
     
-    // --- CÁC BIẾN MỚI CHO HIỆU ỨNG MÁY CHỮ ---
-    private bool isTyping = false; // Biến kiểm tra xem chữ có đang chạy không
-    private string currentSentence = ""; // Lưu tạm câu đang nói
-    private Coroutine typingCoroutine; // Quản lý tiến trình chạy chữ
+    // BIẾN MỚI: Lưu lại sự kiện cần làm sau khi nói xong
+    private UnityEvent currentEndEvent; 
 
     private void Awake()
     {
@@ -41,11 +43,13 @@ public class DialogueManager : MonoBehaviour
         dialoguePanel.SetActive(false); 
     }
 
-    public void StartDialogue(DialogueLine[] dialogueLines)
+    // Cập nhật hàm này để nhận thêm sự kiện
+    public void StartDialogue(DialogueLine[] dialogueLines, UnityEvent onEndEvent = null)
     {
         isDialogueActive = true;
         dialoguePanel.SetActive(true);
         linesQueue.Clear();
+        currentEndEvent = onEndEvent; // Lưu sự kiện lại
 
         foreach (DialogueLine line in dialogueLines)
         {
@@ -64,39 +68,39 @@ public class DialogueManager : MonoBehaviour
         }
 
         DialogueLine currentLine = linesQueue.Dequeue();
-        nameText.text = currentLine.speakerName;
-        currentSentence = currentLine.sentence; // Lưu lại nguyên gốc câu thoại
+        string playerName = PlayerPrefs.GetString("PlayerName", "Bạn");
 
-        // Nếu có một tiến trình chữ đang chạy trước đó, dừng nó lại
-        if (typingCoroutine != null)
-        {
-            StopCoroutine(typingCoroutine);
-        }
+        nameText.text = currentLine.speakerName.Replace("[name]", playerName);
+        currentSentence = currentLine.sentence.Replace("[name]", playerName);
 
-        // Kích hoạt tiến trình chạy chữ cho câu mới
+        if (typingCoroutine != null) StopCoroutine(typingCoroutine);
         typingCoroutine = StartCoroutine(TypeSentence(currentSentence));
     }
 
-    // --- TIẾN TRÌNH CHẠY CHỮ TỪNG KÝ TỰ ---
     private IEnumerator TypeSentence(string sentence)
     {
         isTyping = true;
-        dialogueText.text = ""; // Xóa trắng khung nội dung
+        dialogueText.text = ""; 
 
-        // Duyệt qua từng chữ cái (char) trong câu
         foreach (char letter in sentence.ToCharArray())
         {
-            dialogueText.text += letter; // Thêm 1 chữ cái vào khung
-            yield return new WaitForSeconds(typingSpeed); // Đợi 1 khoảnh khắc rồi mới chạy tiếp vòng lặp
+            dialogueText.text += letter; 
+            yield return new WaitForSeconds(typingSpeed); 
         }
-
-        isTyping = false; // Đã in xong toàn bộ câu
+        isTyping = false; 
     }
 
     private void EndDialogue()
     {
         isDialogueActive = false;
         dialoguePanel.SetActive(false);
+        
+        // NẾU CÓ SỰ KIỆN NÀO ĐƯỢC GIAO TỪ TRƯỚC, BẤM NÚT KÍCH HOẠT NÓ NGAY!
+        if (currentEndEvent != null)
+        {
+            currentEndEvent.Invoke();
+            currentEndEvent = null; // Xóa đi để không bị gọi lặp lại
+        }
     }
 
     private void Update()
@@ -104,30 +108,19 @@ public class DialogueManager : MonoBehaviour
         if (!isDialogueActive) return;
 
         bool isAdvancePressed = false;
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) isAdvancePressed = true;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) isAdvancePressed = true;
 
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            isAdvancePressed = true;
-        }
-        
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            isAdvancePressed = true;
-        }
-
-        // --- LÔ-GÍC KHI NGƯỜI CHƠI BẤM QUA THOẠI ---
         if (isAdvancePressed)
         {
             if (isTyping)
             {
-                // TRƯỜNG HỢP 1: Chữ ĐANG CHẠY -> Bấm để bắt chữ hiện ra toàn bộ ngay lập tức
                 StopCoroutine(typingCoroutine);
-                dialogueText.text = currentSentence; // Gán toàn bộ câu vào
+                dialogueText.text = currentSentence; 
                 isTyping = false;
             }
             else
             {
-                // TRƯỜNG HỢP 2: Chữ ĐÃ HIỆN XONG -> Bấm để sang câu tiếp theo của NPC
                 DisplayNextLine();
             }
         }
