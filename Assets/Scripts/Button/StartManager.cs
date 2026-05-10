@@ -1,16 +1,54 @@
 using UnityEngine;
-using UnityEngine.SceneManagement; // Bắt buộc phải có thư viện này để chuyển cảnh
+using UnityEngine.SceneManagement; 
 
 public class StartManager : MonoBehaviour
 {
-    [Header("Intro")]
-    public string storySceneName; // Bạn sẽ gõ tên scene Story vào Inspector
+    [Header("Cài đặt Scene")]
+    public string storySceneName; // Bạn gõ tên scene Intro vào đây
+    public string gameSceneName = "GameScene"; // Nhập tên scene ván game chính vào đây
 
-    // LƯU Ý QUAN TRỌNG: Hàm này BẮT BUỘC phải có chữ "public" ở đầu
-    // Nếu không có "public", nút bấm trong Unity sẽ không nhìn thấy hàm này để gọi.
+    [Header("Giao diện Nút bấm")]
+    [SerializeField] private GameObject btnStart;
+    [SerializeField] private GameObject btnContinue;
+    [SerializeField] private GameObject btnNewGame;
+
+    void Start()
+    {
+        // Kiểm tra xem hệ thống đã từng lưu cái tên nào chưa
+        if (PlayerPrefs.HasKey("PlayerName"))
+        {
+            // NẾU CÓ: Hiện nút Chơi tiếp & Chơi lại, Ẩn nút Start ban đầu
+            btnStart.SetActive(false);
+            btnContinue.SetActive(true);
+            btnNewGame.SetActive(true);
+        }
+        else
+        {
+            // NẾU KHÔNG CÓ: Người mới tinh -> Chỉ hiện nút Start
+            btnStart.SetActive(true);
+            btnContinue.SetActive(false);
+            btnNewGame.SetActive(false);
+        }
+    }
+
+    // Hàm này gắn cho nút "Start" (người mới) VÀ nút "Chơi lại" (người cũ)
     public void ChuyenSangStory()
     {
-        Debug.Log("Bắt đầu chuyển cảnh sang: " + storySceneName);
+        Debug.Log("Xóa dữ liệu cũ (nếu có) và bắt đầu mới: " + storySceneName);
+        
+        // Xóa toàn bộ dữ liệu (tên, tiền bạc, level...) để làm ván mới
+        PlayerPrefs.DeleteAll(); 
+        
+        // Chuyển sang scene Intro/Story
         SceneManager.LoadScene(storySceneName);
+    }
+
+    // Hàm này gắn cho nút "Chơi tiếp"
+    public void OnClickContinue()
+    {
+        Debug.Log("Tải lại dữ liệu cũ, bay thẳng vào game: " + gameSceneName);
+        
+        // Bỏ qua Intro, nhảy thẳng vào ván game chính
+        SceneManager.LoadScene(gameSceneName);
     }
 }

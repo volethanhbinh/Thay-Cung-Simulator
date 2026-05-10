@@ -97,4 +97,10 @@ public class StorySequenceManager : MonoBehaviour
         c.a = alpha;
         storyText.color = c;
     }
+    public void StopStory()
+    {
+        StopAllCoroutines(); // Dừng ngay mọi tiến trình chạy chữ/fade đang diễn ra
+        SetAlpha(0); // Ép dòng chữ đang hiện dở trở nên trong suốt (tàng hình)
+        storyText.text = ""; // Xóa sạch nội dung cho chắc ăn
+    }
 }

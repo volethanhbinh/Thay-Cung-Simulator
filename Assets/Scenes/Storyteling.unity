@@ -573,8 +573,8 @@ MonoBehaviour:
     d\xE2n t\u1ED9c c\xF2n\u2026\" \n\n- C\u1ED1 T\u1ED5ng B\xED th\u01B0 Nguy\u1EC5n
     Ph\xFA Tr\u1ECDng -"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 6a7ff34206b0443418a510a53ee0bed3, type: 2}
+  m_sharedMaterial: {fileID: 3378757479498825270, guid: 6a7ff34206b0443418a510a53ee0bed3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -821,6 +821,7 @@ MonoBehaviour:
   nextSceneName: Map1
   nameInputPanel: {fileID: 473238355}
   nameInputField: {fileID: 1918101291}
+  storyManager: {fileID: 1026728844}
 --- !u!4 &1142489751
 Transform:
   m_ObjectHideFlags: 0
