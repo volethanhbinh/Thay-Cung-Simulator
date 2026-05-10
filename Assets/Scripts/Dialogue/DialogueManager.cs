@@ -69,6 +69,8 @@ public class DialogueManager : MonoBehaviour
 
         DialogueLine currentLine = linesQueue.Dequeue();
         string playerName = PlayerPrefs.GetString("PlayerName", "Bạn");
+        // Đọc tốc độ từ hệ thống, mặc định là 0.04f nếu người chơi chưa chỉnh gì
+        typingSpeed = PlayerPrefs.GetFloat("TextSpeed", 0.04f);
 
         nameText.text = currentLine.speakerName.Replace("[name]", playerName);
         currentSentence = currentLine.sentence.Replace("[name]", playerName);

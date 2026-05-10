@@ -83,6 +83,8 @@ public class StorySequenceManager : MonoBehaviour
 
     IEnumerator TypeText(string content)
     {
+        // Cập nhật tốc độ chữ
+        typeSpeed = PlayerPrefs.GetFloat("TextSpeed", 0.04f);
         storyText.text = "";
         foreach (char c in content.ToCharArray())
         {
