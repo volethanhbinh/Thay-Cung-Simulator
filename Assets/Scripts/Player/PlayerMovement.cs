@@ -13,10 +13,12 @@ public class PlayerMovement : MonoBehaviour
 
     private Rigidbody2D rb;
     private Vector2 movement;
+    private Animator animator;
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        animator = GetComponent<Animator>();
     }
 
     void Update()
@@ -32,6 +34,16 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current.sKey.isPressed) moveY -= 1f;
 
         movement = new Vector2(moveX, moveY).normalized;
+
+        if (movement != Vector2.zero)
+        {
+            // Báo cho Animator biết mình đang đi hướng nào
+            animator.SetFloat("MoveX", movement.x);
+            animator.SetFloat("MoveY", movement.y);
+        }
+        
+        // Báo cho Animator biết mình có đang di chuyển hay không (để nó chuyển từ Idle sang Walk)
+        animator.SetFloat("Speed", movement.sqrMagnitude);
     }
 
     void FixedUpdate()
