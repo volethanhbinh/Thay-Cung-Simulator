@@ -48,6 +48,11 @@ public class ItemSlot : MonoBehaviour, IDropHandler
             if (item != null && transform.childCount == 0)
             {
                 item.parentAfterDrag = transform;
+
+                if (MinigamePuzzleManager.Instance != null)
+                {
+                    MinigamePuzzleManager.Instance.CheckPlacement(item, this);
+                }
             }
         }
     }
