@@ -61,7 +61,7 @@ public class MinigamePuzzleManager : MonoBehaviour
         if (targetSlot.transform.parent.name.Contains("Table") || targetSlot.transform.parent.name.Contains("Grid_Slots_Table")) // Chú ý: Tên object chứa các ô trên bàn phải đúng là "Table"
         {
             // Kiểm tra xem ĐÚNG ĐỒ và ĐÚNG VỊ TRÍ không?
-            if (droppedItem == currentStep.correctItem && targetSlot == currentStep.correctSlot)
+            if (droppedItem.name == currentStep.correctItem.name && targetSlot == currentStep.correctSlot)
             {
                 // ĐÚNG RỒI!
                 UpdateDialogue(currentStep.successDialogue);
