@@ -1,6 +1,7 @@
 using UnityEngine;
 using TMPro; 
 using System.Collections;
+using UnityEngine.Events;
 
 [System.Serializable]
 public class PuzzleStep
@@ -31,6 +32,8 @@ public class MinigamePuzzleManager : MonoBehaviour
     private int currentStepIndex = 0; 
     private bool isWaitingForNextStep = false; 
     private Coroutine failCoroutine; 
+    [Header("Sự kiện Chiến thắng")]
+    public UnityEvent onMinigameComplete;
 
     void Awake()
     {
@@ -129,7 +132,21 @@ public class MinigamePuzzleManager : MonoBehaviour
         }
         else
         {
-            UpdateDialogue("Tốt lắm! Mâm cúng đã hoàn tất.");
+            // ĐÃ HOÀN THÀNH TẤT CẢ CÁC BƯỚC!
+            UpdateDialogue("Tốt lắm! Mâm cúng đã hoàn tất. Tiếp theo hãy thắp hương đi nào!");
+
+            // Đợi 1.5 giây cho người chơi kịp đọc câu khen ngợi
+            yield return new WaitForSecondsRealtime(1.5f); 
+
+            // 1. Tự động đóng bảng Minigame 1 lại bằng hiệu ứng thu nhỏ
+            MinigameManager minigameManager = FindObjectOfType<MinigameManager>();
+            if (minigameManager != null) minigameManager.CloseMinigame();
+
+            // Đợi thêm 0.3s cho hiệu ứng đóng chạy xong rồi mới kích hoạt thoại ngoài game
+            yield return new WaitForSecondsRealtime(0.3f);
+
+            // 2. Kích hoạt sự kiện nối kịch bản
+            if (onMinigameComplete != null) onMinigameComplete.Invoke();
         }
     }
 }
