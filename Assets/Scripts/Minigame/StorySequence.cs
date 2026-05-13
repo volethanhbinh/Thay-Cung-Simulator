@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
+using System.Collections;
 
 public class StorySequence : MonoBehaviour
 {
@@ -20,6 +21,25 @@ public class StorySequence : MonoBehaviour
         else
         {
             Debug.LogWarning("Không tìm thấy DialogueManager!");
+        }
+    }
+    public void StartMinigame3Flow()
+    {
+        StartCoroutine(Minigame3Routine());
+    }
+
+    private IEnumerator Minigame3Routine()
+    {
+        // 1. Khoảng nghỉ 2 giây
+        yield return new WaitForSecondsRealtime(2f);
+
+        // 2. Bắt đầu chuỗi thoại khấn của Thầy
+        // Lưu ý: Trong Inspector, hãy thiết lập sự kiện onEndEvent của chuỗi thoại này 
+        // là gọi hàm MinigameRitualManager.Instance.EnableInput
+        if (DialogueManager.Instance != null)
+        {
+            DialogueManager.Instance.StartDialogue(transitionDialogues, openMinigame2Event); 
+            // Bạn hãy tạo một UnityEvent riêng để gọi EnableInput ở đây
         }
     }
 }

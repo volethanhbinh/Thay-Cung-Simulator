@@ -36,10 +36,18 @@ public class MinigameBowingManager : MonoBehaviour
 
     private Vector2 originalHandPos;
     public GameObject instructionText;
+    public Image backgroundImage; // Kéo chính cái Minigame2_Panel vào đây
+    public Sprite completedBackground; // Kéo tấm ảnh "đã cắm nhang" vào đây
 
     void OnEnable()
     {
-        if (handImage != null) originalHandPos = handImage.anchoredPosition;
+        if (handImage != null) {
+            handImage.gameObject.SetActive(true); 
+            originalHandPos = handImage.anchoredPosition;
+        }
+
+        if (rhythmSlider != null) rhythmSlider.gameObject.SetActive(true);
+
         currentHits = 0;
         
         rhythmSlider.minValue = 0f;
@@ -177,13 +185,31 @@ public class MinigameBowingManager : MonoBehaviour
             {
                 instructionText.SetActive(false);
             }
-            
+
             currentHits++;
             Debug.Log("Lạy thành công: " + currentHits + "/" + requiredHits);
             
             if (currentHits >= requiredHits)
             {
                 isGameActive = false;
+                if (backgroundImage != null && completedBackground != null)
+                {
+                    backgroundImage.sprite = completedBackground;
+                }
+
+                if (handImage != null)
+                {
+                    handImage.gameObject.SetActive(false);
+                }
+
+                if (rhythmSlider != null)
+                {
+                    rhythmSlider.gameObject.SetActive(false);
+                }
+
+                // Đợi một chút để người chơi thấy ảnh đã đổi rồi mới chạy Event kết thúc
+                yield return new WaitForSeconds(1f);
+
                 if (onMinigame2Complete != null) onMinigame2Complete.Invoke();
             }
         }
