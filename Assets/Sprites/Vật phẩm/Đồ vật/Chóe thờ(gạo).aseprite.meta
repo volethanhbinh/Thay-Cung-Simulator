@@ -164,7 +164,7 @@ ScriptedImporter:
     blendMode: 0
     cells:
     - name: "Ch\xF3e th\u1EDD(g\u1EA1o)"
-      frameIndex: 1
+      frameIndex: 0
       additiveSortOrder: 0
       cellRect:
         x: 32

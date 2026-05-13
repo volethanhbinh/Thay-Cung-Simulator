@@ -129,7 +129,7 @@ ScriptedImporter:
   animatedSpriteImportData:
   - name: "B\xCCnh hoa"
     originalName: 
-    pivot: {x: 0.48818898, y: -0.056034483}
+    pivot: {x: 0.5196851, y: -0.038793102}
     alignment: 9
     border: {x: 0, y: 0, z: 0, w: 0}
     customData: 
@@ -164,11 +164,11 @@ ScriptedImporter:
     blendMode: 0
     cells:
     - name: "B\xCCnh hoa"
-      frameIndex: 1
+      frameIndex: 0
       additiveSortOrder: 0
       cellRect:
-        x: 14
-        y: 13
+        x: 10
+        y: 9
         width: 127
         height: 232
       spriteId: 086581a7bba75014382df4dc8207bde8
