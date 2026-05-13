@@ -129,7 +129,7 @@ ScriptedImporter:
   animatedSpriteImportData:
   - name: "B\xE1t h\u01B0\u01A1ng nh\u1ECF"
     originalName: 
-    pivot: {x: 0.42514974, y: -0.05732484}
+    pivot: {x: 0.42514974, y: -0.072}
     alignment: 9
     border: {x: 0, y: 0, z: 0, w: 0}
     customData: 
@@ -138,7 +138,7 @@ ScriptedImporter:
       x: 4
       y: 4
       width: 167
-      height: 157
+      height: 125
     spriteID: 8b0d768fad8fbe3469ad2155eedaff2e
     spriteBone: []
     spriteOutline: []
@@ -164,13 +164,13 @@ ScriptedImporter:
     blendMode: 0
     cells:
     - name: "B\xE1t h\u01B0\u01A1ng nh\u1ECF"
-      frameIndex: 1
+      frameIndex: 0
       additiveSortOrder: 0
       cellRect:
         x: 47
         y: 9
         width: 167
-        height: 157
+        height: 125
       spriteId: 8b0d768fad8fbe3469ad2155eedaff2e
     linkedCells: []
     tileCells: []
