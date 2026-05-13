@@ -11,6 +11,8 @@ public class DialogueLine
     public string speakerName;
     [TextArea(3, 5)] 
     public string sentence;
+    [Header("Âm thanh đặc biệt (Tùy chọn)")]
+    public AudioClip lineSFX; // Để trống nếu không muốn phát ra tiếng gì
 }
 
 public class DialogueManager : MonoBehaviour
@@ -75,6 +77,18 @@ public class DialogueManager : MonoBehaviour
         nameText.text = currentLine.speakerName.Replace("[name]", playerName);
         currentSentence = currentLine.sentence.Replace("[name]", playerName);
 
+        if (AudioManager.Instance != null)
+        {
+            // Bắt buộc tắt tiếng của câu cũ trước (nếu có)
+            AudioManager.Instance.StopDialogueSFX();
+
+            // Nếu câu mới có tiếng thì phát lên cái loa chuyên dụng
+            if (currentLine.lineSFX != null)
+            {
+                AudioManager.Instance.PlayDialogueSFX(currentLine.lineSFX);
+            }
+        }
+
         if (typingCoroutine != null) StopCoroutine(typingCoroutine);
         typingCoroutine = StartCoroutine(TypeSentence(currentSentence));
     }
@@ -96,6 +110,11 @@ public class DialogueManager : MonoBehaviour
     {
         isDialogueActive = false;
         dialoguePanel.SetActive(false);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.StopDialogueSFX();
+        }
         
         // NẾU CÓ SỰ KIỆN NÀO ĐƯỢC GIAO TỪ TRƯỚC, BẤM NÚT KÍCH HOẠT NÓ NGAY!
         if (currentEndEvent != null)

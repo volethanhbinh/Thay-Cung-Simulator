@@ -1,12 +1,8 @@
 using UnityEngine;
-using UnityEngine.UI; // Dùng cho Slider
-using UnityEngine.Audio; // Dùng cho Audio Mixer
+using UnityEngine.UI; 
 
 public class AudioSettingsManager : MonoBehaviour
 {
-    [Header("Mixer Tổng")]
-    public AudioMixer mainMixer;
-
     [Header("Các thanh trượt UI")]
     public Slider masterSlider;
     public Slider bgmSlider;
@@ -14,37 +10,52 @@ public class AudioSettingsManager : MonoBehaviour
 
     void Start()
     {
-        // Kiểm tra xem hệ thống đã lưu mức âm lượng cũ chưa, chưa có thì mặc định là 1 (to nhất)
-        masterSlider.value = PlayerPrefs.GetFloat("MasterVolume", 1f);
-        bgmSlider.value = PlayerPrefs.GetFloat("BGMVolume", 1f);
-        sfxSlider.value = PlayerPrefs.GetFloat("SFXVolume", 1f);
+        // 1. Kéo thanh trượt về đúng vị trí đã lưu
+        if (masterSlider != null) masterSlider.value = PlayerPrefs.GetFloat("MasterVolume", 1f);
+        if (bgmSlider != null) bgmSlider.value = PlayerPrefs.GetFloat("BGMVolume", 1f);
+        if (sfxSlider != null) sfxSlider.value = PlayerPrefs.GetFloat("SFXVolume", 1f);
 
-        // Gắn sự kiện: Bất cứ khi nào người chơi kéo thanh trượt, tự động gọi hàm SetVolume
-        masterSlider.onValueChanged.AddListener(SetMasterVolume);
-        bgmSlider.onValueChanged.AddListener(SetBGMVolume);
-        sfxSlider.onValueChanged.AddListener(SetSFXVolume);
+        // 2. Gắn sự kiện: Hễ kéo trượt là đổi Volume
+        if (masterSlider != null) masterSlider.onValueChanged.AddListener(SetMasterVolume);
+        if (bgmSlider != null) bgmSlider.onValueChanged.AddListener(SetBGMVolume);
+        if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(SetSFXVolume);
+        
+        // 3. Áp dụng ngay âm lượng lúc vừa mở game
+        ApplySavedVolumes();
     }
 
-    // --- CÁC HÀM XỬ LÝ ÂM THANH ---
-    
-    // Bí quyết: Âm thanh trong game tính theo đơn vị Decibel (hàm logarit), 
-    // nên ta dùng công thức Mathf.Log10(value) * 20 để âm lượng tăng giảm thuận tai nhất.
+    private void ApplySavedVolumes()
+    {
+        SetMasterVolume(PlayerPrefs.GetFloat("MasterVolume", 1f));
+        SetBGMVolume(PlayerPrefs.GetFloat("BGMVolume", 1f));
+        SetSFXVolume(PlayerPrefs.GetFloat("SFXVolume", 1f));
+    }
+
+    // --- CÁC HÀM VẶN VOLUME TRỰC TIẾP ---
     
     public void SetMasterVolume(float value)
     {
-        mainMixer.SetFloat("MasterVol", Mathf.Log10(value) * 20);
-        PlayerPrefs.SetFloat("MasterVolume", value); // Lưu lại luôn để lần sau mở game không bị mất
+        AudioListener.volume = value; // Chỉnh âm lượng Master toàn game
+        PlayerPrefs.SetFloat("MasterVolume", value); 
     }
 
     public void SetBGMVolume(float value)
     {
-        mainMixer.SetFloat("BGMVol", Mathf.Log10(value) * 20);
+        // Vặn trực tiếp cái AudioSource BGM của ông trùm
+        if (AudioManager.Instance != null && AudioManager.Instance.bgmSource != null)
+        {
+            AudioManager.Instance.bgmSource.volume = value;
+        }
         PlayerPrefs.SetFloat("BGMVolume", value);
     }
 
     public void SetSFXVolume(float value)
     {
-        mainMixer.SetFloat("SFXVol", Mathf.Log10(value) * 20);
+        // Vặn trực tiếp cái AudioSource SFX của ông trùm
+        if (AudioManager.Instance != null && AudioManager.Instance.sfxSource != null)
+        {
+            AudioManager.Instance.sfxSource.volume = value;
+        }
         PlayerPrefs.SetFloat("SFXVolume", value);
     }
 }

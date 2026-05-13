@@ -1,32 +1,47 @@
 using UnityEngine;
-using UnityEngine.UI; // Cần thư viện này để thao tác với UI
+using UnityEngine.UI;
 
 public class SoundToggle : MonoBehaviour
 {
     [Header("UI References")]
-    public Image soundButtonImage; // Kéo component Image của nút âm thanh vào đây
+    public Image soundButtonImage; 
 
     [Header("Sprites")]
-    public Sprite soundOnSprite;   // Kéo hình ảnh trạng thái BẬT vào đây
-    public Sprite soundOffSprite;  // Kéo hình ảnh trạng thái TẮT vào đây
+    public Sprite soundOnSprite;   
+    public Sprite soundOffSprite;  
 
-    private bool isSoundOn = true; // Biến lưu trạng thái hiện tại
+    private bool isSoundOn = true; 
 
-    // Hàm này sẽ được gọi khi bạn bấm nút
+    void Start()
+    {
+        // Khi mở game, lấy lại trạng thái tắt/bật cũ (mặc định là 0 - đang bật)
+        isSoundOn = PlayerPrefs.GetInt("IsMuted", 0) == 0;
+        UpdateUIAndSound();
+    }
+
+    // Gắn hàm này vào sự kiện OnClick của nút
     public void ToggleSound()
     {
-        isSoundOn = !isSoundOn; // Đảo ngược trạng thái (True thành False, False thành True)
+        isSoundOn = !isSoundOn; 
+        
+        // Lưu lại trạng thái để lần sau mở game vẫn nhớ
+        PlayerPrefs.SetInt("IsMuted", isSoundOn ? 0 : 1);
+        
+        UpdateUIAndSound();
+    }
 
+    private void UpdateUIAndSound()
+    {
         if (isSoundOn)
         {
-            soundButtonImage.sprite = soundOnSprite;
-            // TODO: Thêm code bật âm thanh game ở đây
+            if (soundButtonImage != null) soundButtonImage.sprite = soundOnSprite;
+            AudioListener.pause = false; // BẬT loa tổng
             Debug.Log("Sound is ON");
         }
         else
         {
-            soundButtonImage.sprite = soundOffSprite;
-            // TODO: Thêm code tắt âm thanh game ở đây
+            if (soundButtonImage != null) soundButtonImage.sprite = soundOffSprite;
+            AudioListener.pause = true; // TẮT loa tổng
             Debug.Log("Sound is OFF");
         }
     }

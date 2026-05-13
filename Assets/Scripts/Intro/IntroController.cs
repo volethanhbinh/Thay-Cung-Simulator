@@ -13,14 +13,29 @@ public class IntroController : MonoBehaviour
     [SerializeField] private GameObject nameInputPanel; 
     [SerializeField] private TMP_InputField nameInputField; 
 
-    // --- THÊM BIẾN NÀY ĐỂ LIÊN KẾT VỚI SCRIPT CHỮ ---
     [Header("Quản lý cốt truyện")]
     [SerializeField] private StorySequenceManager storyManager; 
+
+    // --- THÊM PHẦN ÂM THANH INTRO ---
+    [Header("Âm thanh Intro")]
+    [SerializeField] private AudioClip templeBellSound; // Kéo file tiếng chuông vào đây
 
     private bool isWaitingForName = false; 
 
     void Start()
     {
+        // 1. GỌI TIẾNG CHUÔNG NGAY KHI VÀO INTRO
+        if (AudioManager.Instance != null && templeBellSound != null)
+        {
+            AudioManager.Instance.PlaySFX(templeBellSound);
+            
+            // Ép nhạc nền (đang chạy từ Menu) nhỏ xuống 40% để tiếng chuông nổi lên
+            if(AudioManager.Instance.bgmSource != null)
+            {
+                AudioManager.Instance.bgmSource.volume = PlayerPrefs.GetFloat("BGMVolume", 1f) * 0.4f; 
+            }
+        }
+
         if (nameInputPanel != null) nameInputPanel.SetActive(false);
         StartCoroutine(WaitAndShowInput());
     }
@@ -29,7 +44,6 @@ public class IntroController : MonoBehaviour
     {
         yield return new WaitForSeconds(introDuration);
         
-        // Nếu chạy hết giờ mà không skip, cũng phải tắt chữ đi
         if (storyManager != null) storyManager.StopStory(); 
         
         ShowNameInput();
@@ -55,7 +69,6 @@ public class IntroController : MonoBehaviour
         {
             StopAllCoroutines(); 
 
-            // --- BÁO CHO SCRIPT CHỮ BIẾT ĐỂ TẮT NGAY LẬP TỨC ---
             if (storyManager != null)
             {
                 storyManager.StopStory();
@@ -80,6 +93,13 @@ public class IntroController : MonoBehaviour
 
         PlayerPrefs.SetString("PlayerName", playerName);
         PlayerPrefs.Save(); 
+
+        // 2. KHÔI PHỤC LẠI ÂM LƯỢNG NHẠC TRƯỚC KHI VÀO GAME SCENE
+        if (AudioManager.Instance != null && AudioManager.Instance.bgmSource != null)
+        {
+            // Trả lại đúng mức âm lượng mà người chơi đã cài đặt trong Setting
+            AudioManager.Instance.bgmSource.volume = PlayerPrefs.GetFloat("BGMVolume", 1f);
+        }
 
         SceneManager.LoadScene(nextSceneName);
     }

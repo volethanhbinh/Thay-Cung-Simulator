@@ -822,6 +822,7 @@ MonoBehaviour:
   nameInputPanel: {fileID: 473238355}
   nameInputField: {fileID: 1918101291}
   storyManager: {fileID: 1026728844}
+  templeBellSound: {fileID: 8300000, guid: fe15000971c2c394695e19814b599c13, type: 3}
 --- !u!4 &1142489751
 Transform:
   m_ObjectHideFlags: 0

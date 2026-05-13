@@ -12,8 +12,17 @@ public class StartManager : MonoBehaviour
     [SerializeField] private GameObject btnContinue;
     [SerializeField] private GameObject btnNewGame;
 
+    [Header("Âm thanh")]
+    public AudioClip menuBGM; // KÉO FILE NHẠC NỀN MENU VÀO ĐÂY
+
     void Start()
     {
+        // --- THÊM: GỌI NHẠC NỀN MENU ---
+        if (AudioManager.Instance != null && menuBGM != null)
+        {
+            AudioManager.Instance.PlayBGM(menuBGM);
+        }
+
         // Kiểm tra xem hệ thống đã từng lưu cái tên nào chưa
         if (PlayerPrefs.HasKey("PlayerName"))
         {
