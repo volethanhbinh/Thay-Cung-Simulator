@@ -6,7 +6,11 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 {
     [HideInInspector] public Transform parentAfterDrag; 
     public bool isLocked = false;
-    public float scaleOnTable = 1f; // Hệ số tỉ lệ khi đặt lên bàn (1 = giữ nguyên kích thước gốc, <1 = nhỏ lại, >1 = phóng to)
+    public float scaleOnTable = 1f; 
+    
+    private GameObject myClone; 
+    private Transform originalParent; // THÊM: Ghi nhớ chính xác ô Slot lúc vừa nhấc lên
+
     private Image image;
     private CanvasGroup canvasGroup;
 
@@ -22,15 +26,18 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (isLocked) return; 
 
         parentAfterDrag = transform.parent;
+        originalParent = parentAfterDrag; // Chốt ngay "địa chỉ nhà" trước khi kéo đi
 
-        // --- CƠ CHẾ VÔ HẠN (PHÂN THÂN) ---
-        // Nếu đang nằm trong túi đồ (Tên của ông nội chứa chữ "Content")
+        // Nếu bốc từ túi đồ ra -> Tạo Bản Sao
         if (parentAfterDrag.parent != null && parentAfterDrag.parent.name.Contains("Content"))
         {
-            // Tạo ra 1 bản sao y hệt để lại vị trí cũ
-            GameObject clone = Instantiate(gameObject, parentAfterDrag);
-            clone.name = gameObject.name; // Xóa chữ "(Clone)" mặc định để so sánh không bị lỗi
-            clone.transform.SetAsFirstSibling(); 
+            myClone = Instantiate(gameObject, parentAfterDrag);
+            myClone.name = gameObject.name; 
+            myClone.transform.SetAsFirstSibling(); 
+        }
+        else
+        {
+            myClone = null;
         }
 
         transform.SetParent(transform.root);
@@ -48,12 +55,24 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        // --- CƠ CHẾ TRẢ ĐỒ (TỰ HỦY) ---
-        // Nếu điểm đến cuối cùng lại là túi đồ -> Xóa luôn vật phẩm đang cầm (vì túi đồ đã có bản phân thân)
+        // --- CƠ CHẾ TRẢ ĐỒ: KIỂM TRA ĐÚNG "ĐỊA CHỈ NHÀ" ---
         if (parentAfterDrag.parent != null && parentAfterDrag.parent.name.Contains("Content"))
         {
-            Destroy(gameObject);
-            return; // Dừng chạy code bên dưới
+            if (myClone != null)
+            {
+                // Dù kéo thả vào ô cũ hay ô mới trong túi đồ, ta đều BẢO VỆ BẢN CHÍNH.
+                // Bắt Bản Chính quay xe về đúng cái hộ khẩu ban đầu:
+                parentAfterDrag = originalParent; 
+                
+                // Giết Bản Sao đi để lấy chỗ cho Bản Chính chui vào:
+                Destroy(myClone);
+            }
+            else
+            {
+                // Kéo từ bàn ném vào túi -> Lúc này myClone = null, Bản Chính đành phải tự hủy
+                Destroy(gameObject);
+                return; 
+            }
         }
 
         // Nhập hộ khẩu vào nhà mới
@@ -64,20 +83,17 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         
         RectTransform parentRect = parentAfterDrag.GetComponent<RectTransform>();
 
-        // Chỉ kiểm tra kích thước khi đặt lên bàn
+        // Xử lý kích thước
         if (parentAfterDrag.parent != null && parentAfterDrag.parent.name.Contains("Grid_Slots_Table"))
         {
-            // Vẫn dùng logic cũ là lấy size của ô Slot
-            // Nhưng NHÂN THÊM cái hệ số tỉ lệ mà bạn tự chỉnh
             myRect.sizeDelta = parentRect.rect.size * scaleOnTable; 
         }
-        else
+        else if (parentAfterDrag.parent != null && parentAfterDrag.parent.name.Contains("Content"))
         {
-            // Trong Inventory vẫn bóp nhỏ lại như cũ
             myRect.sizeDelta = parentRect.rect.size * 0.78125f; 
         }
 
-        // --- SỬA LỖI KHÓA CHUỘT TRIỆT ĐỂ ---
+        // Xử lý khóa
         if (isLocked)
         {
             canvasGroup.blocksRaycasts = false;

@@ -1,42 +1,54 @@
 using UnityEngine;
-using TMPro; // Dùng cho TextMeshPro
+using TMPro; 
 using System.Collections;
 
-// Class này dùng để lưu thông tin của TỪNG BƯỚC giải đố
 [System.Serializable]
 public class PuzzleStep
 {
-    public string stepName; // Tên bước (để bạn dễ nhìn trên Unity)
-    public DraggableItem correctItem; // Món đồ đúng
-    public ItemSlot correctSlot; // Vị trí ô đúng trên bàn
+    public string stepName; 
+    public DraggableItem correctItem; 
+    
+    // THAY ĐỔI: Chuyển từ 1 ô duy nhất thành một danh sách (Mảng) các ô
+    public ItemSlot[] correctSlots; 
 
-    [TextArea] public string hintDialogue; // Thoại hướng dẫn ("Đặt bát hương ở giữa nhé")
-    [TextArea] public string successDialogue; // Thoại khen ("Chuẩn rồi con trai!")
-    [TextArea] public string failDialogue; // Thoại chê ("Sai bét, đặt lại đi")
+    [TextArea] public string hintDialogue; 
+    [TextArea] public string successDialogue; 
+    [TextArea] public string failDialogue; 
+
+    // Bộ nhớ đệm để tránh lỗi Missing
+    [HideInInspector] public string cachedItemName; 
 }
 
 public class MinigamePuzzleManager : MonoBehaviour
 {
-    public static MinigamePuzzleManager Instance; // Cầu nối để các file khác gọi
+    public static MinigamePuzzleManager Instance;
 
     [Header("Giao diện Thoại")]
-    public TextMeshProUGUI dialogueText; // Kéo Text của NPC vào đây
+    public TextMeshProUGUI dialogueText;
 
     [Header("Kịch bản Giải đố")]
-    public PuzzleStep[] steps; // Danh sách các bước
-    private int currentStepIndex = 0; // Đang ở bước mấy
-
-    private bool isWaitingForNextStep = false; // Khóa không cho kéo thả khi đang chạy thoại khen
+    public PuzzleStep[] steps; 
+    private int currentStepIndex = 0; 
+    private bool isWaitingForNextStep = false; 
+    private Coroutine failCoroutine; 
 
     void Awake()
     {
-        // Khởi tạo Singleton
         if (Instance == null) Instance = this;
+
+        // BƯỚC QUAN TRỌNG: Học thuộc lòng tên các món đồ ngay khi game vừa load
+        // Để dù món đồ gốc có bị xóa, Thầy vẫn nhớ tên nó để so sánh
+        foreach (var step in steps)
+        {
+            if (step.correctItem != null)
+            {
+                step.cachedItemName = step.correctItem.name; 
+            }
+        }
     }
 
     void OnEnable()
     {
-        // Khi Minigame bật lên, bắt đầu từ bước 0 và đọc thoại hướng dẫn
         currentStepIndex = 0;
         isWaitingForNextStep = false;
         if (steps.Length > 0)
@@ -50,60 +62,74 @@ public class MinigamePuzzleManager : MonoBehaviour
         if (dialogueText != null) dialogueText.text = text;
     }
 
-    // Hàm này sẽ được gọi mỗi khi bạn THẢ một món đồ vào 1 ô bất kỳ
     public void CheckPlacement(DraggableItem droppedItem, ItemSlot targetSlot)
     {
         if (currentStepIndex >= steps.Length || isWaitingForNextStep) return;
 
         PuzzleStep currentStep = steps[currentStepIndex];
 
-        // 1. Nếu thả vào mặt bàn (Table)
-        if (targetSlot.transform.parent.name.Contains("Table") || targetSlot.transform.parent.name.Contains("Grid_Slots_Table")) // Chú ý: Tên object chứa các ô trên bàn phải đúng là "Table"
+        // 1. Kiểm tra nếu thả vào mặt bàn
+        if (targetSlot.transform.parent.name.Contains("Table") || targetSlot.transform.parent.name.Contains("Grid_Slots_Table"))
         {
-            // Kiểm tra xem ĐÚNG ĐỒ và ĐÚNG VỊ TRÍ không?
-            if (droppedItem.name == currentStep.correctItem.name && targetSlot == currentStep.correctSlot)
+            // KIỂM TRA SLOT: Xem cái ô người chơi vừa thả có nằm trong danh sách "Các ô đúng" không?
+            bool isCorrectSlot = false;
+            foreach (var slot in currentStep.correctSlots)
             {
-                // ĐÚNG RỒI!
+                if (targetSlot == slot)
+                {
+                    isCorrectSlot = true;
+                    break;
+                }
+            }
+
+            // SO SÁNH: Đúng Tên (đã lưu) + Đúng Slot (nằm trong mảng)
+            if (droppedItem.name == currentStep.cachedItemName && isCorrectSlot)
+            {
+                if (failCoroutine != null) StopCoroutine(failCoroutine);
+
                 UpdateDialogue(currentStep.successDialogue);
+                droppedItem.isLocked = true; // Khóa món đồ lại
                 
-                // Khóa chết món đồ, không cho kéo đi nữa
-                droppedItem.isLocked = true;
-                
-                // Chuyển sang bước tiếp theo sau 2 giây (để người chơi kịp đọc thoại khen)
                 StartCoroutine(GoToNextStepRoutine());
             }
             else
             {
-                // SAI RỒI! (Sai đồ HOẶC sai vị trí)
-                UpdateDialogue(currentStep.failDialogue);
+                if (failCoroutine != null) StopCoroutine(failCoroutine); 
+                failCoroutine = StartCoroutine(ShowFailAndRevert(currentStep.failDialogue, currentStep.hintDialogue));
             }
         }
-        // 2. Nếu trả đồ lại vào Inventory
-        else if (targetSlot.transform.parent.name == "InventoryPanel")
+        else if (targetSlot.transform.parent.name == "InventoryPanel" || targetSlot.transform.parent.name.Contains("Content"))
         {
-            // Nhắc lại câu thoại hướng dẫn ban đầu
+            if (failCoroutine != null) StopCoroutine(failCoroutine); 
             UpdateDialogue(currentStep.hintDialogue);
+        }
+    }
+
+    private IEnumerator ShowFailAndRevert(string failMsg, string hintMsg)
+    {
+        UpdateDialogue(failMsg);
+        yield return new WaitForSecondsRealtime(0.5f);
+        if (!isWaitingForNextStep)
+        {
+            UpdateDialogue(hintMsg);
         }
     }
 
     private IEnumerator GoToNextStepRoutine()
     {
         isWaitingForNextStep = true;
-        yield return new WaitForSecondsRealtime(2f); // Đợi 2 giây (dùng Realtime vì timeScale đang = 0)
+        yield return new WaitForSecondsRealtime(0.5f);
 
-        currentStepIndex++; // Tăng bước lên 1
+        currentStepIndex++;
 
         if (currentStepIndex < steps.Length)
         {
-            // Đọc hướng dẫn của bước mới
             UpdateDialogue(steps[currentStepIndex].hintDialogue);
             isWaitingForNextStep = false;
         }
         else
         {
-            // ĐÃ HOÀN THÀNH TẤT CẢ CÁC BƯỚC!
             UpdateDialogue("Tốt lắm! Mâm cúng đã hoàn tất.");
-            // Bạn có thể gọi hàm kết thúc minigame, tắt bảng, thưởng tiền... ở đây
         }
     }
 }
