@@ -2,34 +2,42 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using System.Collections; 
 
 public class EndingManager : MonoBehaviour
 {
     public static EndingManager Instance;
 
     [Header("UI Lựa chọn")]
-    public GameObject choicePanel; // Kéo Choice_Panel vào đây
+    public GameObject choicePanel; 
 
     [Header("Kịch bản thoại")]
-    public DialogueLine[] praiseLines;  // Thoại thầy khen sau khi xong Minigame 3
-    public DialogueLine[] acceptLines;  // Thoại thầy vui vẻ khi mình đồng ý
-    public DialogueLine[] refuseLines;  // Thoại thầy buồn/tiếc khi mình từ chối
+    public DialogueLine[] praiseLines;  
+    public DialogueLine[] acceptLines;  
+    public DialogueLine[] refuseLines;  
+
+    [Header("UI Kết Thúc")]
+    public GameObject minigame3Panel; 
+    public GameObject disciplePanel;  
+    public GameObject normalPanel;    
+    public GameObject creditPanel;    
 
     void Awake()
     {
         if (Instance == null) Instance = this;
+        
         if (choicePanel != null) choicePanel.SetActive(false);
+        if (disciplePanel != null) disciplePanel.SetActive(false);
+        if (normalPanel != null) normalPanel.SetActive(false);
+        if (creditPanel != null) creditPanel.SetActive(false); 
     }
 
-    // 1. Hàm này sẽ được gọi ngay khi Minigame 3 hoàn thành
     public void StartEndingFlow()
     {
         if (DialogueManager.Instance != null)
         {
-            // Tạo một sự kiện: Sau khi thầy khen xong thì hiện bảng lựa chọn
             UnityEvent showChoiceEvent = new UnityEvent();
             showChoiceEvent.AddListener(ShowChoiceUI);
-
             DialogueManager.Instance.StartDialogue(praiseLines, showChoiceEvent);
         }
     }
@@ -37,26 +45,60 @@ public class EndingManager : MonoBehaviour
     private void ShowChoiceUI()
     {
         choicePanel.SetActive(true);
-        // Có thể phát tiếng chuông nhẹ ở đây cho tâm linh
     }
 
-    // 2. Gắn cho nút [Đồng Ý]
     public void OnSelectAccept()
     {
         choicePanel.SetActive(false);
-        UnityEvent goToEnding1 = new UnityEvent();
-        goToEnding1.AddListener(() => SceneManager.LoadScene("Ending_Disciple")); // Chuyển sang scene kết 1
-
-        DialogueManager.Instance.StartDialogue(acceptLines, goToEnding1);
+        StartCoroutine(TransitionToEnding(acceptLines, disciplePanel));
     }
 
-    // 3. Gắn cho nút [Từ Chối]
     public void OnSelectRefuse()
     {
         choicePanel.SetActive(false);
-        UnityEvent goToEnding2 = new UnityEvent();
-        goToEnding2.AddListener(() => SceneManager.LoadScene("Ending_NormalLife")); // Chuyển sang scene kết 2
+        StartCoroutine(TransitionToEnding(refuseLines, normalPanel));
+    }
 
-        DialogueManager.Instance.StartDialogue(refuseLines, goToEnding2);
+    // --- HÀM TỰ ĐỘNG CHUYỂN CẢNH: THOẠI -> ENDING -> CHỜ 2S -> CREDIT ---
+    private IEnumerator TransitionToEnding(DialogueLine[] finalDialogue, GameObject targetPanel)
+    {
+        // 1. Chạy thoại cuối và chờ xong
+        bool isDialogueDone = false;
+        UnityEvent onDialogueDone = new UnityEvent();
+        onDialogueDone.AddListener(() => isDialogueDone = true);
+        
+        if (DialogueManager.Instance != null)
+            DialogueManager.Instance.StartDialogue(finalDialogue, onDialogueDone);
+        else 
+            isDialogueDone = true; 
+
+        yield return new WaitUntil(() => isDialogueDone);
+
+        // 2. Mờ dần sang đen và hiện bức tranh Ending
+        if (ScreenFader.Instance != null) yield return StartCoroutine(ScreenFader.Instance.FadeOut(1.5f));
+
+        if(minigame3Panel != null) minigame3Panel.SetActive(false); 
+        if(targetPanel != null) targetPanel.SetActive(true);
+
+        if (ScreenFader.Instance != null) yield return StartCoroutine(ScreenFader.Instance.FadeIn(1.5f));
+
+        // 3. ĐOẠN MỚI: CHỜ 2 GIÂY ĐỂ NGƯỜI CHƠI NGẮM TRANH KẾT
+        yield return new WaitForSeconds(2.0f);
+
+        // 4. Mờ dần lần nữa để chuyển sang màn hình Credit
+        if (ScreenFader.Instance != null) yield return StartCoroutine(ScreenFader.Instance.FadeOut(1.5f));
+
+        // Tắt bức tranh Ending, bật màn hình Credit đen xì lên
+        if(targetPanel != null) targetPanel.SetActive(false);
+        if(creditPanel != null) creditPanel.SetActive(true);
+
+        // Sáng màn hình trở lại để thấy chữ bắt đầu trôi
+        if (ScreenFader.Instance != null) yield return StartCoroutine(ScreenFader.Instance.FadeIn(1.0f));
+    }
+
+    // Hàm này giờ không cần nút bấm nữa, nhưng cứ giữ lại nếu bạn muốn dùng ở chỗ khác
+    public void BackToMainMenu()
+    {
+        SceneManager.LoadScene("MainMenu"); 
     }
 }
